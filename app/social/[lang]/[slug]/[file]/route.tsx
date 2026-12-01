@@ -22,52 +22,79 @@ export function generateStaticParams() {
 const STORY_HINT = { es: "↑ artículo completo en la web", en: "↑ full article on the web", it: "↑ articolo completo sul web" };
 const NEW = { es: "Nuevo", en: "New", it: "Nuovo" };
 
+/** One colour per takeaway, from the site palette (violet, orange, green, cyan). */
+const POINT_COLORS = [C.accent, C.signal, C.ok, "#4CC6E6"];
+
 function Headline({ hook, highlight, size }: { hook: string; highlight?: string; size: number }) {
   const [a, b, c] = splitHighlight(hook, highlight);
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", fontFamily: "Display", fontSize: size, lineHeight: 1.02, letterSpacing: -size * 0.03 }}>
-      {a && <span style={{ color: C.ink, whiteSpace: "pre-wrap" }}>{a}</span>}
-      {b && <span style={{ color: C.accent, whiteSpace: "pre-wrap" }}>{b}</span>}
-      {c && <span style={{ color: C.ink, whiteSpace: "pre-wrap" }}>{c}</span>}
+    <div style={{ display: "flex", flexDirection: "column", gap: size * 0.4 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", fontFamily: "Display", fontSize: size, lineHeight: 1.02, letterSpacing: -size * 0.03 }}>
+        {a && <span style={{ color: C.ink, whiteSpace: "pre-wrap" }}>{a}</span>}
+        {b && <span style={{ color: C.accent, whiteSpace: "pre-wrap" }}>{b}</span>}
+        {c && <span style={{ color: C.ink, whiteSpace: "pre-wrap" }}>{c}</span>}
+      </div>
+      <div style={{ display: "flex", width: size * 2.2, height: size * 0.12, borderRadius: size, backgroundImage: `linear-gradient(90deg, ${C.accent}, ${C.signal})` }} />
     </div>
   );
 }
 
 function Points({ points, size }: { points: string[]; size: number }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: size * 0.7, width: "100%" }}>
-      {points.map((p) => (
-        <div key={p} style={{ display: "flex", gap: size * 0.7, fontFamily: "Body", fontSize: size, lineHeight: 1.35, color: "#C3C8D8" }}>
-          <span style={{ fontFamily: "Mono", color: C.accent }}>→</span>
-          <span style={{ display: "flex", flex: 1 }}>{p}</span>
-        </div>
-      ))}
+    <div style={{ display: "flex", flexDirection: "column", gap: size * 0.55, width: "100%" }}>
+      {points.map((p, i) => {
+        const color = POINT_COLORS[i % POINT_COLORS.length];
+        return (
+          <div key={p} style={{ display: "flex", alignItems: "center", gap: size * 0.75, background: C.surface, border: `2px solid ${C.line}`, borderRadius: size * 0.6, padding: `${size * 0.7}px ${size * 0.9}px ${size * 0.7}px ${size * 0.6}px` }}>
+            <div style={{ display: "flex", alignSelf: "stretch", width: size * 0.2, borderRadius: size, background: color }} />
+            <span style={{ fontFamily: "Mono", fontSize: size * 0.9, color }}>{`0${i + 1}`}</span>
+            <span style={{ display: "flex", flex: 1, fontFamily: "Body", fontSize: size, lineHeight: 1.3, color: C.ink }}>{p}</span>
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-const dotted = { backgroundColor: C.bg, backgroundImage: `radial-gradient(${C.surface} 2px, transparent 2px)`, backgroundSize: "28px 28px" };
+/** Dark background with two soft glows (violet top right, orange bottom left) over the dot grid. */
+const glow = {
+  backgroundColor: C.bg,
+  backgroundImage: [
+    "radial-gradient(circle at 88% 8%, rgba(141,137,255,0.38), rgba(141,137,255,0) 45%)",
+    "radial-gradient(circle at 6% 96%, rgba(255,154,85,0.30), rgba(255,154,85,0) 42%)",
+    `radial-gradient(${C.surface} 2px, transparent 2px)`,
+  ].join(", "),
+  backgroundSize: "100% 100%, 100% 100%, 28px 28px",
+};
+
+function SeriesPill({ text, size }: { text: string; size: number }) {
+  return (
+    <div style={{ display: "flex", alignSelf: "flex-start", alignItems: "center", gap: size * 0.5, fontFamily: "Mono", fontSize: size, color: C.accent, background: "rgba(141,137,255,0.16)", border: "2px solid rgba(141,137,255,0.35)", padding: `${size * 0.5}px ${size}px`, borderRadius: 999 }}>
+      <div style={{ width: size * 0.5, height: size * 0.5, borderRadius: size, background: C.ok }} />
+      {text}
+    </div>
+  );
+}
 
 function square(post: Post, lang: keyof typeof NEW, series: string) {
   const c = post.content[lang];
-  const tags = c.tags.slice(0, 2).map((t) => `#${t.replace(/\s+/g, "")}`).join(" · ");
+  const tags = c.tags.slice(0, 3).map((t) => `#${t.replace(/\s+/g, "")}`);
   return (
-    <div style={{ ...dotted, width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 80, color: C.ink }}>
-      <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "Mono", fontSize: 24, color: C.muted }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <div style={{ width: 12, height: 12, borderRadius: 6, background: C.ok }} />
-          {`${series} · #${post.number}`}
-        </div>
-        <span>Valery Figueroa Huaman</span>
+    <div style={{ ...glow, width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 80, color: C.ink }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <SeriesPill text={`${series} · #${post.number}`} size={24} />
+        <span style={{ fontFamily: "Mono", fontSize: 24, color: C.muted }}>Valery Figueroa Huaman</span>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 56 }}>
         <Headline hook={c.social.hook} highlight={c.social.highlight} size={c.social.hook.length > 70 ? 70 : 80} />
-        <div style={{ display: "flex", flexDirection: "column", background: C.surface, border: `2px solid ${C.line}`, borderRadius: 24, padding: "40px 44px" }}>
-          <Points points={c.social.points} size={32} />
-        </div>
+        <Points points={c.social.points} size={30} />
       </div>
-      <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "Mono", fontSize: 24, color: C.muted }}>
-        <span>{tags}</span>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: "Mono", fontSize: 22 }}>
+        <div style={{ display: "flex", gap: 12 }}>
+          {tags.map((t, i) => (
+            <span key={t} style={{ color: POINT_COLORS[i % POINT_COLORS.length], border: `2px solid ${C.line}`, borderRadius: 999, padding: "8px 18px" }}>{t}</span>
+          ))}
+        </div>
         <span style={{ color: C.accent }}>valeryfigueroahuaman.com</span>
       </div>
     </div>
@@ -77,15 +104,12 @@ function square(post: Post, lang: keyof typeof NEW, series: string) {
 function story(post: Post, lang: keyof typeof NEW, series: string) {
   const c = post.content[lang];
   return (
-    <div style={{ ...dotted, width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "250px 90px 300px", color: C.ink }}>
+    <div style={{ ...glow, width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "250px 90px 300px", color: C.ink }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 44 }}>
-        <div style={{ display: "flex", alignSelf: "flex-start", alignItems: "center", gap: 14, fontFamily: "Mono", fontSize: 30, color: C.accent, background: "rgba(141,137,255,0.14)", padding: "14px 26px", borderRadius: 999 }}>
-          <div style={{ width: 14, height: 14, borderRadius: 7, background: C.ok }} />
-          {`${NEW[lang]} · ${series} #${post.number}`}
-        </div>
-        <Headline hook={c.social.hook} highlight={c.social.highlight} size={c.social.hook.length > 70 ? 92 : 108} />
+        <SeriesPill text={`${NEW[lang]} · ${series} #${post.number}`} size={30} />
+        <Headline hook={c.social.hook} highlight={c.social.highlight} size={c.social.hook.length > 55 ? 92 : 108} />
       </div>
-      <Points points={c.social.points} size={40} />
+      <Points points={c.social.points} size={38} />
       <div style={{ display: "flex", flexDirection: "column", gap: 40 }}>
         <div style={{ display: "flex", height: 150 }} />
         <div style={{ display: "flex", justifyContent: "center", fontFamily: "Mono", fontSize: 30, color: C.muted }}>{STORY_HINT[lang]}</div>

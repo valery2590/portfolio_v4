@@ -1,11 +1,11 @@
 ---
 name: nuevo-post
-description: Crea la entrega semanal de "Integraciones sin drama" de Valery — artículo del blog en ES/EN/IT, texto de LinkedIn en inglés listo para pegar e imágenes (LinkedIn en inglés, story de Instagram en español) — a partir de un tema de una o dos frases o del siguiente tema de content/temas.md. Úsala siempre que pida un post nuevo, el siguiente de la serie, "el de esta semana", convertir una idea o un problema técnico en post/artículo, o escriba /nuevo-post, aunque no diga "skill" ni nombre la serie.
+description: Crea la entrega semanal de "Integraciones sin drama" de Valery — artículo del blog en ES/EN/IT, texto de LinkedIn listo para pegar (en castellano o en inglés según la semana) e imágenes (LinkedIn en el idioma de la semana, story de Instagram en español) — a partir de un tema de una o dos frases o del siguiente tema de content/temas.md. Úsala siempre que pida un post nuevo, el siguiente de la serie, "el de esta semana", convertir una idea o un problema técnico en post/artículo, o escriba /nuevo-post, aunque no diga "skill" ni nombre la serie.
 ---
 
 # Nuevo post · Integraciones sin drama
 
-Cada semana Valery publica un patrón de integración o rendimiento en su blog (valeryfigueroahuaman.com, Next.js en este repo) en ES/EN/IT, en **LinkedIn en inglés** (su perfil principal está en inglés y su público son recruiters y empresas internacionales) y como **story de Instagram en español**. Esta skill convierte un tema en todo eso de una vez, para que solo tenga que revisar y publicar. Puede ejecutarse en su Mac o en una sesión en la nube (Claude Code en la web o en el móvil), así que no dependas de nada que solo exista en local.
+Cada semana Valery publica un patrón de integración o rendimiento en su blog (valeryfigueroahuaman.com, Next.js en este repo) en ES/EN/IT, en **LinkedIn alternando idioma cada semana** (castellano una semana, inglés la siguiente) y como **story de Instagram en español**. Esta skill convierte un tema en todo eso de una vez, para que solo tenga que revisar y publicar. Puede ejecutarse en su Mac o en una sesión en la nube (Claude Code en la web o en el móvil), así que no dependas de nada que solo exista en local.
 
 ## Las reglas de contenido (y por qué)
 
@@ -37,15 +37,22 @@ Crea `content/blog/<slug>.ts` siguiendo **exactamente** la forma de `content/blo
 - `tags`: 3 etiquetas en minúsculas.
 - `body`: 10–18 bloques, ~450–700 palabras. Estructura que funciona: el patrón/problema → la pregunta clave (`h2`) → la solución (`h2`, con lista `ul` y, si encaja, un `code` corto y genérico) → lo difícil / los matices (`h2`) → un aviso en `quote` si hay un riesgo típico → checklist (`h2` + `ul`) → frase final memorable. Dentro del texto puedes usar `**negrita**` y `` `código` ``.
 - `social`: los textos de las imágenes generadas.
-  - `hook`: frase potente de 6–14 palabras (es el titular de la imagen; no repitas el `title` tal cual).
+  - `hook`: frase potente de 6–14 palabras (es el titular de la imagen; no repitas el `title` tal cual). Sin palabras repetidas. Si al exportar una línea queda con una sola palabra, fuerza el salto con `\n` donde la frase se lee natural.
   - `highlight`: la parte final del `hook` (subcadena exacta) que se pinta en violeta.
   - `points`: 3 ideas clave, ≤ 60 caracteres cada una.
-- `linkedin`: **solo en `en`** (Valery publica en LinkedIn en inglés; no hay post en español ni en italiano: quien lo necesite tiene el blog en su idioma y la traducción de LinkedIn). El post listo para pegar:
-  - Escríbelo directamente en inglés natural, no como traducción del español.
+- `linkedin`: **solo en el idioma de la semana** (`es` o `en`; nunca en `it` ni en los dos). Valery alterna: la semana del lunes 30 de noviembre de 2026 (post #3) va en castellano, la siguiente en inglés, y así sucesivamente. Cuenta las semanas desde ese lunes hasta la fecha del post: par → `es`, impar → `en`. Si no está claro, pregúntale. El post listo para pegar:
+  - Escríbelo directamente en ese idioma, de forma natural, no como traducción (en inglés: inglés de EE. UU.).
   - 2 primeras líneas = gancho (es lo único que se ve antes del "…see more").
   - Párrafos de 1–2 líneas separados por **una línea en blanco** (la web añade el carácter invisible al descargarlo).
   - Listas con `→`, 2–4 emojis como mucho, sin markdown (`**`, `#` de títulos, backticks): LinkedIn los muestra tal cual.
-  - Cierre fijo de la serie:
+  - Antes del cierre, si encaja, una pregunta al lector.
+  - Cierre fijo de la serie (según el idioma):
+    ```
+    📌 Esto es el #N de Integraciones sin drama.
+    Cada semana, un patrón nuevo. Sígueme si no quieres perderte el siguiente.
+
+    #IntegracionesSinDrama #tag1 #tag2 #tag3
+    ```
     ```
     📌 This is #N of Integrations without drama.
     A new pattern every week. Follow me so you don't miss the next one.
@@ -54,7 +61,7 @@ Crea `content/blog/<slug>.ts` siguiendo **exactamente** la forma de `content/blo
     ```
   - Sin enlace dentro del post (LinkedIn reduce el alcance de los posts con enlaces); el enlace va en el primer comentario.
 
-Las versiones `en` e `it` son adaptaciones naturales, no traducciones literales.
+Las versiones del artículo en los otros idiomas son adaptaciones naturales, no traducciones literales.
 
 ### 4. Registrar el post
 En `lib/blog.ts`: importa el nuevo archivo y ponlo **el primero** en `POSTS` (el más reciente primero). No toques `cache-cdn` ni los demás.
@@ -66,23 +73,25 @@ En `content/temas.md`, marca el tema como hecho (`- [x]`) y añade `→ #N <slug
 Ejecuta `npx tsc --noEmit` y `npm run lint`. Si hay errores, corrígelos. (No hace falta `npm run build`: a veces falla al descargar fuentes de Google y no indica un error real.)
 
 ### 7. Entregables
-- **En el Mac de Valery** (existe `~/Documents/personal`): ejecuta `bash .claude/skills/nuevo-post/scripts/exportar.sh <slug>`. Arranca la web en local y guarda `linkedin-en.txt` y `linkedin-en.png` (inglés) y `story-instagram.png` (español) en `~/Documents/personal/marca-personal/integraciones-sin-drama/<fecha> - #<N> - <título corto>/` (el título corto es el título en español hasta los dos puntos), y abre la carpeta. Ahí están también los posts anteriores; el logo, el CV y los textos del perfil están en `~/Documents/personal/marca-personal/identidad/`. Mira las dos imágenes (Read) y, si el texto se sale o queda mal repartido, acorta `hook`/`points` y vuelve a exportar.
+- **En el Mac de Valery** (existe `~/Documents/personal`): ejecuta `bash .claude/skills/nuevo-post/scripts/exportar.sh <slug>`. Arranca la web en local, detecta en qué idioma está el texto de LinkedIn y guarda `linkedin-<idioma>.txt` y `linkedin-<idioma>.png` (`es` o `en`) y `story-instagram.png` (español) en `~/Documents/personal/marca-personal/integraciones-sin-drama/<fecha> - #<N> - <título corto>/` (el título corto es el título en español hasta los dos puntos), y abre la carpeta. Ahí están también los posts anteriores; el logo, el CV y los textos del perfil están en `~/Documents/personal/marca-personal/identidad/`. Mira las dos imágenes (Read) y, si el texto se sale o queda mal repartido, acorta `hook`/`points` y vuelve a exportar.
 - **En la nube / móvil**: no hay carpetas locales. Cuando el cambio esté publicado, los archivos estarán en:
-  - `https://valeryfigueroahuaman.com/social/en/<slug>/linkedin.txt` (LinkedIn, inglés)
-  - `https://valeryfigueroahuaman.com/social/en/<slug>/square.png` (imagen de LinkedIn, inglés)
+  - `https://valeryfigueroahuaman.com/social/<idioma>/<slug>/linkedin.txt` (LinkedIn, en el idioma de la semana)
+  - `https://valeryfigueroahuaman.com/social/<idioma>/<slug>/square.png` (imagen de LinkedIn, en el idioma de la semana)
   - `https://valeryfigueroahuaman.com/social/es/<slug>/story.png` (story de Instagram, español)
   La próxima vez que use el Mac, puede ejecutar `exportar.sh <slug> --live` para archivarlos en su carpeta.
 
 ### 8. Git
-- En el Mac: **no hagas commit ni push**; Valery lo hace desde Tower. Dile qué archivos han cambiado.
-- En la nube: pregunta si quiere que hagas commit y push a `main` (Vercel publica solo en 1–2 minutos). Sin su "sí", no publiques.
+- **Una rama por post**, creada desde `main` actualizado: `post-<N>-<slug>` (p. ej. `post-3-frontend-backend`).
+- Antes del commit, **enséñale el texto** (el post de LinkedIn y el resumen del artículo) y espera su ok.
+- Con su ok, **haz tú el commit** en esa rama (sin líneas de coautoría). **Nunca hagas push**: lo hace él desde Tower y luego abre el PR a `main`.
+- En la nube: igual, commit en la rama del post; el push solo si te lo pide explícitamente.
 
 ### 9. Resumen final
 Responde en español, breve:
 1. Tema y número (#N), y si generalizaste algo del tema para que no apunte a su trabajo.
 2. Dónde están los archivos (carpeta de `marca-personal/integraciones-sin-drama` o URLs).
 3. Cómo publicar:
-   - **LinkedIn (inglés)**: pega `linkedin-en.txt` (Cmd+A, Cmd+C), añade `linkedin-en.png` y publica. Después, en el **primer comentario**: "Full article on my site 👉 https://valeryfigueroahuaman.com/en/blog/<slug>".
+   - **LinkedIn (idioma de la semana)**: pega `linkedin-<idioma>.txt` (Cmd+A, Cmd+C), añade `linkedin-<idioma>.png` y publica. Después, en el **primer comentario**: en castellano "Artículo completo en mi web 👉 https://valeryfigueroahuaman.com/es/blog/<slug>"; en inglés "Full article on my site 👉 https://valeryfigueroahuaman.com/en/blog/<slug>".
    - **Instagram (español, cuenta personal → solo story)**: sube `story-instagram.png` y añade el sticker **Enlace** con `https://valeryfigueroahuaman.com/es/blog/<slug>` en el hueco de abajo.
-   - **Web**: commit + push (Tower o confirmación en la nube).
-4. El post de LinkedIn (inglés) completo en un bloque, por si quiere leerlo sin abrir archivos.
+   - **Web**: push de la rama desde Tower y PR a `main`.
+4. El post de LinkedIn completo en un bloque, por si quiere leerlo sin abrir archivos.

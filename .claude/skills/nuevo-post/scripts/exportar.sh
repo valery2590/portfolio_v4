@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Exporta los entregables de un post a ~/Documents/personal/marca-personal/integraciones-sin-drama/<fecha> - #N - <título>/.
-# LinkedIn se publica en inglés y la story de Instagram en español.
+# LinkedIn alterna idioma cada semana (el post solo tiene `linkedin` en es o en en): el script lo detecta.
+# La story de Instagram va siempre en español.
 # Uso: bash .claude/skills/nuevo-post/scripts/exportar.sh <slug>
 #      bash .claude/skills/nuevo-post/scripts/exportar.sh <slug> --live   (descarga desde la web publicada)
 set -euo pipefail
@@ -46,8 +47,15 @@ fetch() { # url destino
   echo "✓ $(basename "$2")"
 }
 
-fetch "$BASE/social/en/$SLUG/linkedin.txt" "$OUT/linkedin-en.txt"
-fetch "$BASE/social/en/$SLUG/square.png" "$OUT/linkedin-en.png"
+# Idioma de LinkedIn: el primero que tenga texto (la ruta devuelve 404 si no hay `linkedin` en ese idioma).
+LI=""
+for L in es en; do
+  if [ "$(curl -s -o /dev/null -w "%{http_code}" "$BASE/social/$L/$SLUG/linkedin.txt")" = "200" ]; then LI="$L"; break; fi
+done
+if [ -z "$LI" ]; then echo "✗ El post no tiene texto de LinkedIn en es ni en en"; exit 1; fi
+
+fetch "$BASE/social/$LI/$SLUG/linkedin.txt" "$OUT/linkedin-$LI.txt"
+fetch "$BASE/social/$LI/$SLUG/square.png" "$OUT/linkedin-$LI.png"
 fetch "$BASE/social/es/$SLUG/story.png" "$OUT/story-instagram.png"
 
 echo "→ $OUT"
