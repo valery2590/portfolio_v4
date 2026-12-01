@@ -3,7 +3,7 @@ import type { Post } from "@/lib/blog";
 const post: Post = {
   slug: "frontend-or-backend",
   number: 3,
-  date: "2026-12-05",
+  date: "2026-12-02",
   content: {
     es: {
       title: "¿Frontend o backend? Dónde poner cada regla",

@@ -27,6 +27,7 @@ Tono: claro, directo, de dev a dev pero entendible por un perfil de negocio. Fra
 
 ### 2. Número y slug
 - Número de la serie: el mayor `number` de `POSTS` en `lib/blog.ts` + 1.
+- Fecha (`date`): el **miércoles** de publicación (Valery publica los miércoles entre las 8:30 y las 9:30). Si hoy es miércoles antes de esa hora, hoy; si no, el próximo miércoles.
 - Slug: corto, en minúsculas con guiones, entendible en cualquier idioma (p. ej. `lead-scoring`, `reintentos-backoff` → mejor `retries-backoff`). Comprueba que no exista ya `content/blog/<slug>.ts`.
 
 ### 3. Escribir el contenido
