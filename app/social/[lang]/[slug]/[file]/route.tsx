@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { getDictionary, isLocale, locales } from "@/lib/i18n";
 import { getPost, POSTS, type Post } from "@/lib/blog";
@@ -5,12 +7,13 @@ import { brandFonts, OG_COLORS as C, splitHighlight } from "@/lib/og";
 
 /**
  * Generated assets for each blog post, so a post can be published from anywhere (even a phone):
- *   /social/<lang>/<slug>/square.png   LinkedIn image, 1200×1200
- *   /social/<lang>/<slug>/story.png    Instagram story, 1080×1920 (space left for the link sticker)
+ *   /social/<lang>/<slug>/square.png   Blog / link-preview image, 1200×1200 (no photo)
+ *   /social/<lang>/<slug>/linkedin.png LinkedIn image, 1200×1200 (same, with Valery's round photo)
+ *   /social/<lang>/<slug>/story.png    Instagram story, 1080×1920 (with photo; space left for the link sticker)
  *   /social/<lang>/<slug>/linkedin.txt LinkedIn text; blank lines carry U+2800 so LinkedIn keeps them on paste
  *   /social/<lang>/<slug>/article.txt  Full blog article as plain text (title, description and body)
  */
-const FILES = ["square.png", "story.png", "linkedin.txt", "article.txt"] as const;
+const FILES = ["square.png", "linkedin.png", "story.png", "linkedin.txt", "article.txt"] as const;
 type File = (typeof FILES)[number];
 
 export const dynamic = "force-static";
@@ -68,23 +71,39 @@ const glow = {
   backgroundSize: "100% 100%, 100% 100%, 28px 28px",
 };
 
+/** Round photo of Valery (public/social/avatar.jpg), embedded as a data URI so Satori can draw it. */
+async function loadAvatar(): Promise<string> {
+  const buf = await readFile(join(process.cwd(), "public/social/avatar.jpg"));
+  return `data:image/jpeg;base64,${buf.toString("base64")}`;
+}
+
+function Avatar({ src, size }: { src: string; size: number }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} width={size} height={size} alt="" style={{ width: size, height: size, borderRadius: size, border: `${Math.round(size * 0.04)}px solid ${C.accent}` }} />
+  );
+}
+
 function SeriesPill({ text, size }: { text: string; size: number }) {
   return (
-    <div style={{ display: "flex", alignSelf: "flex-start", alignItems: "center", gap: size * 0.5, fontFamily: "Mono", fontSize: size, color: C.accent, background: "rgba(141,137,255,0.16)", border: "2px solid rgba(141,137,255,0.35)", padding: `${size * 0.5}px ${size}px`, borderRadius: 999 }}>
+    <div style={{ display: "flex", alignItems: "center", gap: size * 0.5, fontFamily: "Mono", fontSize: size, color: C.accent, background: "rgba(141,137,255,0.16)", border: "2px solid rgba(141,137,255,0.35)", padding: `${size * 0.5}px ${size}px`, borderRadius: 999 }}>
       <div style={{ width: size * 0.5, height: size * 0.5, borderRadius: size, background: C.ok }} />
       {text}
     </div>
   );
 }
 
-function square(post: Post, lang: keyof typeof NEW, series: string) {
+function square(post: Post, lang: keyof typeof NEW, series: string, avatar?: string) {
   const c = post.content[lang];
   const tags = c.tags.slice(0, 3).map((t) => `#${t.replace(/\s+/g, "")}`);
   return (
     <div style={{ ...glow, width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 80, color: C.ink }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <SeriesPill text={`${series} · #${post.number}`} size={24} />
-        <span style={{ fontFamily: "Mono", fontSize: 24, color: C.muted }}>Valery Figueroa Huaman</span>
+        <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
+          <span style={{ fontFamily: "Mono", fontSize: 24, color: C.muted }}>Valery Figueroa Huaman</span>
+          {avatar && <Avatar src={avatar} size={132} />}
+        </div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 56 }}>
         <Headline hook={c.social.hook} highlight={c.social.highlight} size={c.social.hook.length > 70 ? 70 : 80} />
@@ -102,12 +121,15 @@ function square(post: Post, lang: keyof typeof NEW, series: string) {
   );
 }
 
-function story(post: Post, lang: keyof typeof NEW, series: string) {
+function story(post: Post, lang: keyof typeof NEW, series: string, avatar: string) {
   const c = post.content[lang];
   return (
     <div style={{ ...glow, width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "250px 90px 300px", color: C.ink }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 44 }}>
-        <SeriesPill text={`${NEW[lang]} · ${series} #${post.number}`} size={30} />
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <SeriesPill text={`${NEW[lang]} · ${series} #${post.number}`} size={30} />
+          <Avatar src={avatar} size={160} />
+        </div>
         <Headline hook={c.social.hook} highlight={c.social.highlight} size={c.social.hook.length > 55 ? 92 : 108} />
       </div>
       <Points points={c.social.points} size={38} />
@@ -151,8 +173,9 @@ export async function GET(_req: Request, { params }: Params) {
 
   const series = getDictionary(lang).blog.series;
   const glyphs = [c.social.hook, ...c.social.points, ...c.tags, series, NEW[lang], STORY_HINT[lang], "Valery Figueroa Huaman valeryfigueroahuaman.com #·→↑0123456789"].join(" ");
-  const fonts = await brandFonts(glyphs);
+  const [fonts, avatar] = await Promise.all([brandFonts(glyphs), loadAvatar()]);
 
   if (file === "square.png") return new ImageResponse(square(post, lang, series), { width: 1200, height: 1200, fonts });
-  return new ImageResponse(story(post, lang, series), { width: 1080, height: 1920, fonts });
+  if (file === "linkedin.png") return new ImageResponse(square(post, lang, series, avatar), { width: 1200, height: 1200, fonts });
+  return new ImageResponse(story(post, lang, series, avatar), { width: 1080, height: 1920, fonts });
 }

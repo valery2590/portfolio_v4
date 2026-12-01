@@ -77,7 +77,7 @@ Ejecuta `npx tsc --noEmit` y `npm run lint`. Si hay errores, corrígelos. (No ha
 - **En el Mac de Valery** (existe `~/Documents/personal`): ejecuta `bash .claude/skills/nuevo-post/scripts/exportar.sh <slug>`. Arranca la web en local, detecta en qué idioma está el texto de LinkedIn y guarda `linkedin-<idioma>.txt`, `linkedin-<idioma>.png` y `articulo-<idioma>.txt` (el artículo completo del blog en texto plano) (`es` o `en`) y `story-instagram.png` (español) en `~/Documents/personal/marca-personal/integraciones-sin-drama/<fecha> - #<N> - <título corto>/` (el título corto es el título en español hasta los dos puntos), y abre la carpeta. Ahí están también los posts anteriores; el logo, el CV y los textos del perfil están en `~/Documents/personal/marca-personal/identidad/`. Mira las dos imágenes (Read) y, si el texto se sale o queda mal repartido, acorta `hook`/`points` y vuelve a exportar.
 - **En la nube / móvil**: no hay carpetas locales. Cuando el cambio esté publicado, los archivos estarán en:
   - `https://valeryfigueroahuaman.com/social/<idioma>/<slug>/linkedin.txt` (LinkedIn, en el idioma de la semana)
-  - `https://valeryfigueroahuaman.com/social/<idioma>/<slug>/square.png` (imagen de LinkedIn, en el idioma de la semana)
+  - `https://valeryfigueroahuaman.com/social/<idioma>/<slug>/linkedin.png` (imagen de LinkedIn con su foto, en el idioma de la semana; `square.png` es la misma sin foto y es la que usa el blog)
   - `https://valeryfigueroahuaman.com/social/es/<slug>/story.png` (story de Instagram, español)
   La próxima vez que use el Mac, puede ejecutar `exportar.sh <slug> --live` para archivarlos en su carpeta.
 
