@@ -1,6 +1,7 @@
 import type { Locale } from "./i18n";
 import cacheCdn from "@/content/blog/cache-cdn";
 import idempotency from "@/content/blog/idempotency";
+import frontendOrBackend from "@/content/blog/frontend-or-backend";
 
 export type Block =
   | { t: "p"; text: string }
@@ -42,7 +43,7 @@ export type Post = {
 };
 
 // Newest first.
-export const POSTS: Post[] = [idempotency, cacheCdn];
+export const POSTS: Post[] = [frontendOrBackend, idempotency, cacheCdn];
 
 export function getPost(slug: string): Post | undefined {
   return POSTS.find((p) => p.slug === slug);
