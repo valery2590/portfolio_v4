@@ -56,6 +56,7 @@ if [ -z "$LI" ]; then echo "✗ El post no tiene texto de LinkedIn en es ni en e
 
 fetch "$BASE/social/$LI/$SLUG/linkedin.txt" "$OUT/linkedin-$LI.txt"
 fetch "$BASE/social/$LI/$SLUG/square.png" "$OUT/linkedin-$LI.png"
+fetch "$BASE/social/$LI/$SLUG/article.txt" "$OUT/articulo-$LI.txt"
 fetch "$BASE/social/es/$SLUG/story.png" "$OUT/story-instagram.png"
 
 echo "→ $OUT"

@@ -8,8 +8,9 @@ import { brandFonts, OG_COLORS as C, splitHighlight } from "@/lib/og";
  *   /social/<lang>/<slug>/square.png   LinkedIn image, 1200×1200
  *   /social/<lang>/<slug>/story.png    Instagram story, 1080×1920 (space left for the link sticker)
  *   /social/<lang>/<slug>/linkedin.txt LinkedIn text; blank lines carry U+2800 so LinkedIn keeps them on paste
+ *   /social/<lang>/<slug>/article.txt  Full blog article as plain text (title, description and body)
  */
-const FILES = ["square.png", "story.png", "linkedin.txt"] as const;
+const FILES = ["square.png", "story.png", "linkedin.txt", "article.txt"] as const;
 type File = (typeof FILES)[number];
 
 export const dynamic = "force-static";
@@ -132,6 +133,19 @@ export async function GET(_req: Request, { params }: Params) {
       .split("\n")
       .map((l) => (l.trim() === "" ? "⠀" : l))
       .join("\n");
+    return new Response(text, { headers: { "content-type": "text/plain; charset=utf-8" } });
+  }
+
+  if (file === "article.txt") {
+    const plain = (t: string) => t.replace(/\*\*(.+?)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1");
+    const body = c.body.map((b) => {
+      if (b.t === "h2") return b.text.toUpperCase();
+      if (b.t === "ul") return b.items.map((i) => `• ${plain(i)}`).join("\n");
+      if (b.t === "quote") return `⚠️ ${plain(b.text)}`;
+      if (b.t === "code") return b.text;
+      return plain(b.text);
+    });
+    const text = [c.title, c.description, ...body].join("\n\n") + "\n";
     return new Response(text, { headers: { "content-type": "text/plain; charset=utf-8" } });
   }
 
