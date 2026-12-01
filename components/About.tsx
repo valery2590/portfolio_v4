@@ -9,7 +9,8 @@ export default function About({ t }: { t: Dict["about"] }) {
     <section className="block" id="sobre-mi">
       <div className="wrap about">
         <figure className="about-photo">
-          <Image src="/about/valery.jpg" alt={t.photoAlt} width={620} height={928} sizes="(min-width: 900px) 420px, 100vw" />
+          <Image src="/about/valery-sonrisa.jpg" alt={t.photoAlt} width={620} height={928} sizes="(min-width: 900px) 420px, 100vw" />
+          <Image className="about-photo-alt" src="/about/valery.jpg" alt="" aria-hidden width={620} height={928} sizes="(min-width: 900px) 420px, 100vw" />
         </figure>
         <div className="about-body">
           <SectionHead eyebrow={t.eyebrow} title={t.title} />
