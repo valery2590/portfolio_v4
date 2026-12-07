@@ -6,7 +6,13 @@ function entry(path: string, lastModified: Date): MetadataRoute.Sitemap[number][
   return locales.map((l) => ({
     url: `${SITE_URL}/${l}${path}`,
     lastModified,
-    alternates: { languages: Object.fromEntries(locales.map((x) => [x, `${SITE_URL}/${x}${path}`])) },
+    alternates: {
+      languages: {
+        ...Object.fromEntries(locales.map((x) => [x, `${SITE_URL}/${x}${path}`])),
+        // «/» y las rutas sin idioma redirigen según el navegador: Google las trata como selector de idioma.
+        "x-default": `${SITE_URL}${path || "/"}`,
+      },
+    },
   }));
 }
 

@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
     description: t.lede,
     alternates: {
       canonical: `/${lang}/blog`,
-      languages: Object.fromEntries(locales.map((l) => [l, `/${l}/blog`])),
+      languages: { ...Object.fromEntries(locales.map((l) => [l, `/${l}/blog`])), "x-default": "/blog" },
     },
   };
 }
