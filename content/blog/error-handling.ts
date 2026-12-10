@@ -19,8 +19,8 @@ const post: Post = {
           links: [[{ label: "200", ok: true }], [{ label: "503", ok: false }, { label: "reintento · 2 s", ok: true }]],
         },
       },
-      linkedin: `Un 503 y un 422 no se arreglan igual.
-Si los tratas igual, alguno te va a doler.
+      linkedin: `Volvemos con Integraciones sin drama… y volvemos con errores. 😅
+Un 503 y un 422 no se arreglan igual, y tratarlos igual sale caro.
 
 Es un patrón muy común: algo falla al llamar a la API del CRM y el código hace lo único que sabe hacer: reintentar.
 
