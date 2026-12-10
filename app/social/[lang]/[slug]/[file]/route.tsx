@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { getDictionary, isLocale, locales } from "@/lib/i18n";
-import { getPost, POSTS, type Post } from "@/lib/blog";
+import { getPost, POSTS, type Flow, type Post } from "@/lib/blog";
 import { brandFonts, OG_COLORS as C, splitHighlight } from "@/lib/og";
 
 /**
@@ -60,6 +60,84 @@ function Points({ points, size }: { points: string[]; size: number }) {
   );
 }
 
+const ERR = "#FF6F91";
+
+/** ✓ or ✗ inside a filled circle. */
+function Badge({ ok, size, x, y }: { ok: boolean; size: number; x: number; y: number }) {
+  return (
+    <div style={{ position: "absolute", left: x - size / 2, top: y - size / 2, width: size, height: size, borderRadius: size, background: ok ? C.ok : ERR, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: `0 0 ${size * 0.6}px ${ok ? "rgba(61,214,140,0.55)" : "rgba(255,111,145,0.55)"}` }}>
+      <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24" fill="none" stroke={C.bg} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round">
+        <path d={ok ? "M5 12.5l4.5 4.5L19 7.5" : "M7 7l10 10M17 7L7 17"} />
+      </svg>
+    </div>
+  );
+}
+
+/**
+ * Nodes in a row joined by links. A link with one attempt is a single lane; with two, the lanes split
+ * (e.g. ✗ 503 on top, ✓ retry below). Failed attempts stop halfway (dashed); successful ones reach the next node.
+ */
+function FlowDiagram({ flow, width, s, nodeRatio = 0.21 }: { flow: Flow; width: number; s: number; nodeRatio?: number }) {
+  const n = flow.nodes.length;
+  const nodeW = width * nodeRatio;
+  // Node labels shrink to fit the box (long words like "Integrazione" on the narrower story).
+  const labelSize = Math.min(32 * s, nodeW / 7.2);
+  const nodeH = 130 * s;
+  const gap = (width - n * nodeW) / (n - 1);
+  const H = 330 * s;
+  const cy = H / 2;
+  const off = 42 * s;
+  const b = 44 * s;
+  const fs = 22 * s;
+  const left = (i: number) => i * (nodeW + gap);
+  const lanes = flow.links.flatMap((attempts, i) =>
+    attempts.map((a, j) => ({ ...a, x0: left(i) + nodeW, x1: left(i + 1), y: attempts.length === 1 ? cy : j === 0 ? cy - off : cy + off, above: attempts.length === 1 || j === 0 })),
+  );
+  return (
+    <div style={{ display: "flex", position: "relative", width, height: H }}>
+      <svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} style={{ position: "absolute", left: 0, top: 0 }}>
+        {lanes.map((l, k) => {
+          const xm = (l.x0 + l.x1) / 2;
+          const a = 12 * s;
+          return l.ok ? (
+            <g key={k}>
+              <path d={`M${l.x0} ${l.y} L${l.x1 - a} ${l.y}`} stroke={C.ok} strokeWidth={5 * s} strokeLinecap="round" />
+              <path d={`M${l.x1 - a * 1.6} ${l.y - a} L${l.x1 - 2} ${l.y} L${l.x1 - a * 1.6} ${l.y + a} Z`} fill={C.ok} />
+            </g>
+          ) : (
+            <g key={k}>
+              <path d={`M${l.x0} ${l.y} L${xm} ${l.y}`} stroke={ERR} strokeWidth={5 * s} strokeLinecap="round" strokeDasharray={`${10 * s} ${12 * s}`} />
+              <path d={`M${xm} ${l.y} L${l.x1 - 4} ${l.y}`} stroke={C.line} strokeWidth={4 * s} strokeLinecap="round" strokeDasharray={`${4 * s} ${12 * s}`} />
+            </g>
+          );
+        })}
+      </svg>
+      {flow.nodes.map((node, i) => {
+        const mid = i > 0 && i < n - 1;
+        return (
+          <div key={node.label} style={{ position: "absolute", left: left(i), top: cy - nodeH / 2, width: nodeW, height: nodeH, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8 * s, background: mid ? "rgba(141,137,255,0.14)" : C.surface, border: `${3 * s}px solid ${mid ? C.accent : C.line}`, borderRadius: 26 * s, boxShadow: mid ? `0 0 ${40 * s}px rgba(141,137,255,0.35)` : "none" }}>
+            <span style={{ fontFamily: "Display", fontSize: labelSize, color: C.ink, letterSpacing: -0.5 * s }}>{node.label}</span>
+            {node.caption && <span style={{ fontFamily: "Mono", fontSize: 18 * s, color: mid ? C.accent : C.muted }}>{node.caption}</span>}
+          </div>
+        );
+      })}
+      {lanes.map((l, k) => {
+        const xm = (l.x0 + l.x1) / 2;
+        const color = l.ok ? C.ok : ERR;
+        const top = l.above ? l.y - b / 2 - fs * 1.9 : l.y + b / 2 + fs * 0.45;
+        return (
+          <div key={`t${k}`} style={{ position: "absolute", left: xm - 160 * s, top, width: 320 * s, display: "flex", justifyContent: "center", fontFamily: "Mono", fontSize: fs, color }}>
+            {l.label}
+          </div>
+        );
+      })}
+      {lanes.map((l, k) => (
+        <Badge key={`b${k}`} ok={l.ok} size={b} x={(l.x0 + l.x1) / 2} y={l.y} />
+      ))}
+    </div>
+  );
+}
+
 /** Dark background with two soft glows (violet top right, orange bottom left) over the dot grid. */
 const glow = {
   backgroundColor: C.bg,
@@ -107,7 +185,7 @@ function square(post: Post, lang: keyof typeof NEW, series: string, avatar?: str
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 56 }}>
         <Headline hook={c.social.hook} highlight={c.social.highlight} size={c.social.hook.length > 70 ? 70 : 80} />
-        <Points points={c.social.points} size={30} />
+        {c.social.flow ? <FlowDiagram flow={c.social.flow} width={1040} s={1} /> : <Points points={c.social.points} size={30} />}
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: "Mono", fontSize: 22 }}>
         <div style={{ display: "flex", gap: 12 }}>
@@ -132,7 +210,7 @@ function story(post: Post, lang: keyof typeof NEW, series: string, avatar: strin
         </div>
         <Headline hook={c.social.hook} highlight={c.social.highlight} size={c.social.hook.length > 55 ? 92 : 108} />
       </div>
-      <Points points={c.social.points} size={38} />
+      {c.social.flow ? <FlowDiagram flow={c.social.flow} width={900} s={1.2} nodeRatio={0.24} /> : <Points points={c.social.points} size={38} />}
       <div style={{ display: "flex", flexDirection: "column", gap: 40 }}>
         <div style={{ display: "flex", height: 150 }} />
         <div style={{ display: "flex", justifyContent: "center", fontFamily: "Mono", fontSize: 30, color: C.muted }}>{STORY_HINT[lang]}</div>
@@ -172,7 +250,8 @@ export async function GET(_req: Request, { params }: Params) {
   }
 
   const series = getDictionary(lang).blog.series;
-  const glyphs = [c.social.hook, ...c.social.points, ...c.tags, series, NEW[lang], STORY_HINT[lang], "Valery Figueroa Huaman valeryfigueroahuaman.com #·→↑0123456789"].join(" ");
+  const flowText = c.social.flow ? [...c.social.flow.nodes.flatMap((n) => [n.label, n.caption ?? ""]), ...c.social.flow.links.flat().map((l) => l.label)] : [];
+  const glyphs = [c.social.hook, ...c.social.points, ...flowText, ...c.tags, series, NEW[lang], STORY_HINT[lang], "Valery Figueroa Huaman valeryfigueroahuaman.com #·→↑0123456789"].join(" ");
   const [fonts, avatar] = await Promise.all([brandFonts(glyphs), loadAvatar()]);
 
   if (file === "square.png") return new ImageResponse(square(post, lang, series), { width: 1200, height: 1200, fonts });

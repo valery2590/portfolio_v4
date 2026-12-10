@@ -2,6 +2,7 @@ import type { Locale } from "./i18n";
 import cacheCdn from "@/content/blog/cache-cdn";
 import idempotency from "@/content/blog/idempotency";
 import frontendOrBackend from "@/content/blog/frontend-or-backend";
+import errorHandling from "@/content/blog/error-handling";
 
 export type Block =
   | { t: "p"; text: string }
@@ -18,6 +19,14 @@ export type Social = {
   highlight?: string;
   /** 3-4 short takeaways (max ~60 characters each). */
   points: string[];
+  /** Optional diagram drawn instead of `points`: nodes in a row, joined by links with one or two attempts each. */
+  flow?: Flow;
+};
+
+/** A row of 2-3 nodes. `links[i]` joins `nodes[i]` and `nodes[i + 1]`; each attempt is drawn as its own lane (✗ or ✓). */
+export type Flow = {
+  nodes: { label: string; caption?: string }[];
+  links: { label: string; ok: boolean }[][];
 };
 
 export type PostContent = {
@@ -43,7 +52,7 @@ export type Post = {
 };
 
 // Newest first.
-export const POSTS: Post[] = [frontendOrBackend, idempotency, cacheCdn];
+export const POSTS: Post[] = [errorHandling, frontendOrBackend, idempotency, cacheCdn];
 
 export function getPost(slug: string): Post | undefined {
   return POSTS.find((p) => p.slug === slug);
