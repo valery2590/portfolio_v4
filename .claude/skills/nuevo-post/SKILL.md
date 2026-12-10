@@ -41,6 +41,7 @@ Crea `content/blog/<slug>.ts` siguiendo **exactamente** la forma de `content/blo
   - `hook`: frase potente de 6–14 palabras (es el titular de la imagen; no repitas el `title` tal cual). Sin palabras repetidas. Si al exportar una línea queda con una sola palabra, fuerza el salto con `\n` donde la frase se lee natural.
   - `highlight`: la parte final del `hook` (subcadena exacta) que se pinta en violeta.
   - `points`: 3 ideas clave, ≤ 60 caracteres cada una.
+  - `flow` (opcional, recomendado cuando el patrón es un flujo entre sistemas): diagrama que sustituye a los `points` en las imágenes, con menos texto y más visual. Son 3 nodos en fila (`label` corto + `caption` de una palabra) unidos por `links`; cada link tiene 1 intento o 2 (✗ arriba, discontinuo, y ✓ abajo, que llega al nodo). Ejemplo en `content/blog/error-handling.ts`. Las etiquetas de los links, muy cortas ("200", "503", "reintento · 2 s").
 - `linkedin`: **solo en el idioma de la semana** (`es` o `en`; nunca en `it` ni en los dos). Valery alterna: la semana del lunes 30 de noviembre de 2026 (post #3) va en castellano, la siguiente en inglés, y así sucesivamente. Cuenta las semanas desde ese lunes hasta la fecha del post: par → `es`, impar → `en`. Si no está claro, pregúntale. El post listo para pegar:
   - Escríbelo directamente en ese idioma, de forma natural, no como traducción (en inglés: inglés de EE. UU.).
   - 2 primeras líneas = gancho (es lo único que se ve antes del "…see more").
