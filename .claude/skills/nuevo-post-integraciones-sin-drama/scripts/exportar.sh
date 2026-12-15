@@ -2,8 +2,8 @@
 # Exporta los entregables de un post a ~/Documents/personal/marca-personal/integraciones-sin-drama/<fecha> - #N - <título>/.
 # LinkedIn alterna idioma cada semana (el post solo tiene `linkedin` en es o en en): el script lo detecta.
 # La story de Instagram va siempre en español.
-# Uso: bash .claude/skills/nuevo-post/scripts/exportar.sh <slug>
-#      bash .claude/skills/nuevo-post/scripts/exportar.sh <slug> --live   (descarga desde la web publicada)
+# Uso: bash .claude/skills/nuevo-post-integraciones-sin-drama/scripts/exportar.sh <slug>
+#      bash .claude/skills/nuevo-post-integraciones-sin-drama/scripts/exportar.sh <slug> --live   (descarga desde la web publicada)
 set -euo pipefail
 
 SLUG="${1:?Uso: exportar.sh <slug> [--live]}"

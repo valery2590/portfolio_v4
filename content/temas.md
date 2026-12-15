@@ -1,6 +1,6 @@
 # Temas · Integraciones sin drama
 
-Lista de próximos posts. `/nuevo-post` sin tema coge el primero sin marcar.
+Lista de próximos posts. `/nuevo-post-integraciones-sin-drama` sin tema coge el primero sin marcar.
 Añade, quita o reordena lo que quieras. Escríbelos como patrón genérico, nunca como algo de tu trabajo.
 
 - [x] Caché en el CDN: cada visita, una llamada a la API → #1 cache-cdn
