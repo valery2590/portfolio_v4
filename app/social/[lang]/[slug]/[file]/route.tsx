@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { getDictionary, isLocale, locales } from "@/lib/i18n";
-import { getPost, POSTS, type Flow, type Post } from "@/lib/blog";
+import { getPost, POSTS, type Flow, type Phone, type Post } from "@/lib/blog";
 import { brandFonts, OG_COLORS as C, splitHighlight } from "@/lib/og";
 
 /**
@@ -138,6 +138,60 @@ function FlowDiagram({ flow, width, s, nodeRatio = 0.21 }: { flow: Flow; width: 
   );
 }
 
+/** Faded, identical notifications (the noise) and one highlighted notification that says what to do. */
+function Notifications({ phone, s }: { phone: Phone; s: number }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 * s, width: "100%" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 * s, opacity: 0.55 }}>
+        {phone.noise.ago.map((ago, i) => (
+          <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: `${14 * s}px ${18 * s}px`, borderRadius: 20 * s, background: `rgba(255,255,255,${0.07 - i * 0.01})`, fontFamily: "Body", fontSize: 18 * s, color: C.muted }}>
+            <span>{phone.noise.text}</span>
+            <span>{ago}</span>
+          </div>
+        ))}
+        <div style={{ display: "flex", justifyContent: "center", padding: 6 * s, fontFamily: "Mono", fontSize: 17 * s, color: C.muted }}>{phone.noise.more}</div>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 * s, marginTop: 10 * s, padding: 22 * s, borderRadius: 24 * s, background: "rgba(141,137,255,0.16)", border: `${3 * s}px solid ${C.accent}`, boxShadow: `0 0 ${50 * s}px rgba(141,137,255,0.40)` }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 * s, fontFamily: "Mono", fontSize: 16 * s, color: C.accent }}>
+          <svg width={22 * s} height={22 * s} viewBox="0 0 24 24" fill="none" stroke={C.accent} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+          </svg>
+          {phone.alert.tag}
+        </div>
+        <span style={{ fontFamily: "Display", fontSize: 26 * s, lineHeight: 1.2, color: C.ink }}>{phone.alert.title}</span>
+        <span style={{ fontFamily: "Body", fontSize: 18 * s, lineHeight: 1.4, color: "#C9CDE0" }}>{phone.alert.detail}</span>
+        <span style={{ fontFamily: "Body", fontSize: 18 * s, lineHeight: 1.4, color: C.ok }}>{phone.alert.action}</span>
+      </div>
+    </div>
+  );
+}
+
+/** Phone frame with the lock screen (date, time, notifications). Taller than the image on purpose: it bleeds off the bottom. */
+function PhoneScene({ phone, left, top, s = 1, hint }: { phone: Phone; left: number; top: number; s?: number; hint?: string }) {
+  return (
+    <div style={{ position: "absolute", left, top, width: 440 * s, height: 1060 * s, display: "flex", padding: 22 * s, borderRadius: 64 * s, background: "#05070F", border: `${3 * s}px solid ${C.line}`, boxShadow: "0 40px 120px rgba(0,0,0,0.55)" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 * s, width: "100%", height: "100%", borderRadius: 46 * s, padding: `${40 * s}px ${22 * s}px`, backgroundImage: `linear-gradient(180deg, #1B2140, ${C.bg} 70%)` }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 * s, marginBottom: 18 * s }}>
+          <span style={{ fontFamily: "Body", fontSize: 20 * s, color: C.muted }}>{phone.date}</span>
+          <span style={{ fontFamily: "Display", fontSize: 84 * s, lineHeight: 1, color: C.ink }}>{phone.time}</span>
+        </div>
+        <Notifications phone={phone} s={s} />
+        {hint && <div style={{ display: "flex", justifyContent: "center", marginTop: 140 * s, fontFamily: "Mono", fontSize: 17 * s, color: C.muted, whiteSpace: "nowrap" }}>{hint}</div>}
+      </div>
+    </div>
+  );
+}
+
+function Legend({ phone, size }: { phone: Phone; size: number }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: size * 0.6, fontFamily: "Mono", fontSize: size }}>
+      <span style={{ color: C.muted }}>{phone.legend[0]}</span>
+      <span style={{ color: C.ok }}>{phone.legend[1]}</span>
+    </div>
+  );
+}
+
 /** Dark background with two soft glows (violet top right, orange bottom left) over the dot grid. */
 const glow = {
   backgroundColor: C.bg,
@@ -174,6 +228,7 @@ function SeriesPill({ text, size }: { text: string; size: number }) {
 function square(post: Post, lang: keyof typeof NEW, series: string, avatar?: string) {
   const c = post.content[lang];
   const tags = c.tags.slice(0, 3).map((t) => `#${t.replace(/\s+/g, "")}`);
+  if (c.social.phone) return squarePhone(post, lang, series, c.social.phone, tags, avatar);
   return (
     <div style={{ ...glow, width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 80, color: C.ink }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -199,8 +254,38 @@ function square(post: Post, lang: keyof typeof NEW, series: string, avatar?: str
   );
 }
 
+/** Square image with the phone scene: headline on the left, phone on the right bleeding off the bottom. */
+function squarePhone(post: Post, lang: keyof typeof NEW, series: string, phone: Phone, tags: string[], avatar?: string) {
+  const c = post.content[lang];
+  return (
+    <div style={{ ...glow, position: "relative", width: "100%", height: "100%", display: "flex", flexDirection: "column", padding: 80, color: C.ink }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <SeriesPill text={`${series} · #${post.number}`} size={24} />
+        <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
+          <span style={{ fontFamily: "Mono", fontSize: 22, color: C.muted }}>Valery Figueroa Huaman</span>
+          {avatar && <Avatar src={avatar} size={104} />}
+        </div>
+      </div>
+      <div style={{ position: "absolute", left: 80, top: 300, width: 520, display: "flex", flexDirection: "column", gap: 36 }}>
+        <Headline hook={c.social.hook} highlight={c.social.highlight} size={74} />
+        <Legend phone={phone} size={22} />
+      </div>
+      <PhoneScene phone={phone} left={650} top={250} />
+      <div style={{ position: "absolute", left: 80, bottom: 80, display: "flex", flexDirection: "column", gap: 18, fontFamily: "Mono", fontSize: 22 }}>
+        <div style={{ display: "flex", gap: 12 }}>
+          {tags.slice(0, 2).map((t, i) => (
+            <span key={t} style={{ color: POINT_COLORS[i % POINT_COLORS.length], border: `2px solid ${C.line}`, borderRadius: 999, padding: "8px 18px" }}>{t}</span>
+          ))}
+        </div>
+        <span style={{ color: C.accent }}>valeryfigueroahuaman.com</span>
+      </div>
+    </div>
+  );
+}
+
 function story(post: Post, lang: keyof typeof NEW, series: string, avatar: string) {
   const c = post.content[lang];
+  if (c.social.phone) return storyPhone(post, lang, series, avatar, c.social.phone);
   return (
     <div style={{ ...glow, width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "250px 90px 300px", color: C.ink }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 44 }}>
@@ -208,13 +293,31 @@ function story(post: Post, lang: keyof typeof NEW, series: string, avatar: strin
           <SeriesPill text={`${NEW[lang]} · ${series} #${post.number}`} size={30} />
           <Avatar src={avatar} size={160} />
         </div>
-        <Headline hook={c.social.hook} highlight={c.social.highlight} size={c.social.hook.length > 55 ? 92 : 108} />
+        <Headline hook={c.social.hook} highlight={c.social.highlight} size={c.social.phone ? 92 : c.social.hook.length > 55 ? 92 : 108} />
       </div>
-      {c.social.flow ? <FlowDiagram flow={c.social.flow} width={900} s={1.2} nodeRatio={0.24} /> : <Points points={c.social.points} size={38} />}
+      {c.social.phone ? <div style={{ display: "flex", paddingTop: 40 }}><Notifications phone={c.social.phone} s={1.3} /></div> : c.social.flow ? <FlowDiagram flow={c.social.flow} width={900} s={1.2} nodeRatio={0.24} /> : <Points points={c.social.points} size={38} />}
       <div style={{ display: "flex", flexDirection: "column", gap: 40 }}>
         <div style={{ display: "flex", height: 150 }} />
         <div style={{ display: "flex", justifyContent: "center", fontFamily: "Mono", fontSize: 30, color: C.muted }}>{STORY_HINT[lang]}</div>
       </div>
+    </div>
+  );
+}
+
+/** Story with the phone: headline on top, the phone below (bleeding off the bottom); the link sticker goes on its empty screen. */
+function storyPhone(post: Post, lang: keyof typeof NEW, series: string, avatar: string, phone: Phone) {
+  const c = post.content[lang];
+  const s = 1.05;
+  return (
+    <div style={{ ...glow, position: "relative", width: "100%", height: "100%", display: "flex", flexDirection: "column", padding: "250px 90px 0", color: C.ink }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 44 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <SeriesPill text={`${NEW[lang]} · ${series} #${post.number}`} size={30} />
+          <Avatar src={avatar} size={160} />
+        </div>
+        <Headline hook={c.social.hook} highlight={c.social.highlight} size={92} />
+      </div>
+      <PhoneScene phone={phone} left={(1080 - 440 * s) / 2} top={920} s={s} hint={STORY_HINT[lang]} />
     </div>
   );
 }
@@ -251,7 +354,9 @@ export async function GET(_req: Request, { params }: Params) {
 
   const series = getDictionary(lang).blog.series;
   const flowText = c.social.flow ? [...c.social.flow.nodes.flatMap((n) => [n.label, n.caption ?? ""]), ...c.social.flow.links.flat().map((l) => l.label)] : [];
-  const glyphs = [c.social.hook, ...c.social.points, ...flowText, ...c.tags, series, NEW[lang], STORY_HINT[lang], "Valery Figueroa Huaman valeryfigueroahuaman.com #·→↑0123456789"].join(" ");
+  const ph = c.social.phone;
+  const phoneText = ph ? [ph.date, ph.time, ph.noise.text, ...ph.noise.ago, ph.noise.more, ...Object.values(ph.alert), ...ph.legend] : [];
+  const glyphs = [c.social.hook, ...c.social.points, ...flowText, ...phoneText, ...c.tags, series, NEW[lang], STORY_HINT[lang], "Valery Figueroa Huaman valeryfigueroahuaman.com #·→↑0123456789"].join(" ");
   const [fonts, avatar] = await Promise.all([brandFonts(glyphs), loadAvatar()]);
 
   if (file === "square.png") return new ImageResponse(square(post, lang, series), { width: 1200, height: 1200, fonts });
