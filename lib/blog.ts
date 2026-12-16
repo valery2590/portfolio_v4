@@ -3,6 +3,7 @@ import cacheCdn from "@/content/blog/cache-cdn";
 import idempotency from "@/content/blog/idempotency";
 import frontendOrBackend from "@/content/blog/frontend-or-backend";
 import errorHandling from "@/content/blog/error-handling";
+import alerts from "@/content/blog/alerts";
 
 export type Block =
   | { t: "p"; text: string }
@@ -21,6 +22,19 @@ export type Social = {
   points: string[];
   /** Optional diagram drawn instead of `points`: nodes in a row, joined by links with one or two attempts each. */
   flow?: Flow;
+  /** Optional phone lock-screen scene (noise vs. one useful notification) drawn instead of `points`/`flow`. */
+  phone?: Phone;
+};
+
+/** A lock screen: several faded, identical notifications (the noise) and one highlighted, useful one. */
+export type Phone = {
+  date: string;
+  time: string;
+  /** Text of the faded notifications and how long ago each arrived (one entry per notification). */
+  noise: { text: string; ago: string[]; more: string };
+  alert: { tag: string; title: string; detail: string; action: string };
+  /** Two short lines next to the phone: what is noise and what is useful. */
+  legend: [string, string];
 };
 
 /** A row of 2-3 nodes. `links[i]` joins `nodes[i]` and `nodes[i + 1]`; each attempt is drawn as its own lane (✗ or ✓). */
@@ -52,7 +66,7 @@ export type Post = {
 };
 
 // Newest first.
-export const POSTS: Post[] = [errorHandling, frontendOrBackend, idempotency, cacheCdn];
+export const POSTS: Post[] = [alerts, errorHandling, frontendOrBackend, idempotency, cacheCdn];
 
 export function getPost(slug: string): Post | undefined {
   return POSTS.find((p) => p.slug === slug);
